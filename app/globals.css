@@ -1830,22 +1830,53 @@ a { color: inherit; text-decoration: none; }
 /* ===== touch controls (SPEC 10) ===== */
 /* Gamepad estándar para todos los juegos: cruceta a la izquierda y botones A/B a
    la derecha. Solo aparece en dispositivos táctiles (sin hover y puntero grueso);
-   usa los tokens del portal, no los colores de la skin. */
+   usa los tokens del portal, no los colores de la skin. Aspecto neón (SPEC 11)
+   portado de references/gamepad-assets/gamepad.html. */
 .crt-screen { touch-action: none; }
 
 .touch-controls { display: none; }
 
 @media (hover: none) and (pointer: coarse) {
+  /* Carcasa: el propio contenedor. */
   .touch-controls {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 10px 6px 0;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 10px;
+    background: linear-gradient(180deg, #1c1c28 0%, #0c0c14 100%);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow:
+      0 18px 40px -22px rgba(0, 245, 255, 0.4),
+      0 0 0 1px rgba(255, 255, 255, 0.02),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      inset 0 -2px 0 rgba(0, 0, 0, 0.6);
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
   }
+  .touch-controls::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border: 1px solid rgba(0, 245, 255, 0.14);
+    border-radius: 15px;
+    pointer-events: none;
+  }
+  .touch-controls::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 8px 8px;
+    border-radius: inherit;
+    opacity: 0.6;
+    pointer-events: none;
+  }
+  .tc-dpad, .tc-actions { position: relative; z-index: 1; }
 
   /* Cruceta: 3 × 3 con el centro decorativo. */
   .tc-dpad {
@@ -1856,60 +1887,93 @@ a { color: inherit; text-decoration: none; }
       ".    up    ."
       "left hub   right"
       ".    down  .";
-    gap: 6px;
+    gap: 2px;
   }
   .tc-dpad .tc-btn[data-dir="up"] { grid-area: up; }
   .tc-dpad .tc-btn[data-dir="left"] { grid-area: left; }
   .tc-dpad .tc-btn[data-dir="right"] { grid-area: right; }
   .tc-dpad .tc-btn[data-dir="down"] { grid-area: down; }
+
   .tc-hub {
     grid-area: hub;
-    place-self: center;
-    width: 20px; height: 20px;
-    border-radius: 50%;
-    background: var(--bg-3);
-    box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.8);
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 50%, #181822 0%, #08080d 80%);
+    border: 1px solid rgba(0, 245, 255, 0.15);
+    border-radius: 6px;
+    box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   }
+  .tc-gem {
+    width: 12px; height: 12px;
+    background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan), inset 0 0 4px rgba(0, 0, 0, 0.5);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    animation: tc-pulse-led 2s ease-in-out infinite;
+  }
+  @keyframes tc-pulse-led { 50% { opacity: 0.35; transform: scale(0.85); } }
 
-  /* Acciones: B abajo a la izquierda y A arriba a la derecha, como en un mando. */
+  /* Acciones: B a la izquierda y A a la derecha, en fila, con leyenda debajo. */
   .tc-actions {
-    display: grid;
-    grid-template-columns: repeat(2, 70px);
-    grid-template-rows: repeat(2, 70px);
-    gap: 8px 6px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
   }
-  .tc-actions .tc-btn[data-slot="a"] { grid-column: 2; grid-row: 1; }
-  .tc-actions .tc-btn[data-slot="b"] { grid-column: 1; grid-row: 2; }
+  .tc-action {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 8px;
+  }
+  .tc-caption {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    color: var(--ink-dim);
+  }
+  .tc-action[data-slot="a"] .tc-caption { color: #ff5c9d; }
+  .tc-action[data-slot="b"] .tc-caption { color: var(--cyan); }
 
+  /* Base de todas las teclas: las de la cruceta. */
   .tc-btn {
-    --tc-color: var(--cyan);
-    --tc-glow: rgba(0, 245, 255, 0.5);
+    position: relative;
     width: 100%;
     height: 100%;
     min-width: 0;
     padding: 0;
-    display: inline-flex; align-items: center; justify-content: center;
-    font-family: var(--pixel);
-    font-size: 20px;
-    line-height: 1;
-    color: var(--ink);
-    background: var(--bg-3);
-    border: 2px solid var(--tc-color);
-    border-radius: 14px;
-    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.6), inset 0 0 10px rgba(0, 0, 0, 0.5);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--ink-dim);
+    background: linear-gradient(180deg, #1a1a25, #0a0a12);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    box-shadow:
+      0 4px 0 #050507,
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      inset 0 -2px 4px rgba(0, 0, 0, 0.6);
     cursor: pointer;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
-    transition: transform 60ms ease, background 60ms, box-shadow 60ms;
+    transition: transform 80ms, box-shadow 140ms, color 140ms, border-color 140ms, background 140ms;
   }
-  .tc-btn:active {
+  .tc-arrow { width: 22px; height: 22px; pointer-events: none; transition: filter 140ms; }
+  .tc-btn[data-dir][data-pressed],
+  .tc-btn[data-dir]:active {
     transform: translateY(3px);
-    background: color-mix(in srgb, var(--tc-color) 22%, var(--bg-3));
-    box-shadow: 0 0 16px var(--tc-glow), inset 0 0 12px var(--tc-glow);
+    color: var(--cyan);
+    background: linear-gradient(180deg, #08161e, #030a0e);
+    border-color: var(--cyan);
+    box-shadow:
+      0 1px 0 #050507,
+      inset 0 0 16px rgba(0, 245, 255, 0.45),
+      0 0 16px rgba(0, 245, 255, 0.5);
   }
+  .tc-btn[data-pressed] .tc-arrow,
+  .tc-btn:active .tc-arrow {
+    filter: drop-shadow(0 0 6px var(--cyan)) drop-shadow(0 0 12px var(--cyan));
+  }
+
   /* Botón que el juego no usa: mismo sitio, atenuado y sin respuesta. */
   .tc-btn.tc-off {
     opacity: 0.22;
@@ -1919,16 +1983,78 @@ a { color: inherit; text-decoration: none; }
     pointer-events: none;
   }
 
+  /* A y B: círculos de 70 px. A magenta, B cian. */
   .tc-actions .tc-btn {
-    --tc-color: var(--yellow);
-    --tc-glow: rgba(245, 255, 0, 0.45);
+    width: 70px;
+    height: 70px;
     border-radius: 50%;
-    font-size: 10px;
-    letter-spacing: 0.04em;
+    border: 2px solid currentColor;
+    background:
+      radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.25), transparent 50%),
+      radial-gradient(circle at 50% 55%, var(--ab-mid), var(--ab-deep) 75%);
+    box-shadow:
+      0 6px 0 #050507,
+      0 0 22px var(--ab-glow),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      inset 0 -4px 8px rgba(0, 0, 0, 0.4);
+  }
+  .tc-actions .tc-btn[data-slot="a"] {
+    color: var(--magenta);
+    --ab-mid: rgba(255, 0, 110, 0.7);
+    --ab-deep: rgba(110, 0, 40, 0.95);
+    --ab-glow: rgba(255, 0, 110, 0.4);
+    --ab-text: var(--magenta);
   }
   .tc-actions .tc-btn[data-slot="b"] {
-    --tc-color: var(--magenta);
-    --tc-glow: rgba(255, 0, 110, 0.5);
+    color: var(--cyan);
+    --ab-mid: rgba(0, 200, 230, 0.7);
+    --ab-deep: rgba(0, 50, 70, 0.95);
+    --ab-glow: rgba(0, 245, 255, 0.4);
+    --ab-text: var(--cyan);
+  }
+  .tc-actions .tc-btn.tc-off {
+    color: var(--ink-faint);
+    --ab-mid: #15151f;
+    --ab-deep: #0a0a12;
+    --ab-glow: transparent;
+  }
+  .tc-letter {
+    position: relative;
+    z-index: 2;
+    font-family: var(--pixel);
+    font-size: 22px;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    color: #fff;
+    text-shadow: 0 0 8px var(--ab-text), 0 0 18px var(--ab-text), 0 1px 0 rgba(0, 0, 0, 0.6);
+    pointer-events: none;
+  }
+  .tc-ring {
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    border: 1px dashed currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 140ms, transform 200ms;
+  }
+  .tc-actions .tc-btn[data-pressed],
+  .tc-actions .tc-btn:active {
+    transform: translateY(4px) scale(0.97);
+    box-shadow:
+      0 1px 0 #050507,
+      0 0 36px var(--ab-glow),
+      inset 0 0 18px rgba(0, 0, 0, 0.5);
+  }
+  .tc-actions .tc-btn[data-pressed] .tc-ring,
+  .tc-actions .tc-btn:active .tc-ring {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tc-gem { animation: none; }
+    .tc-btn, .tc-arrow, .tc-ring { transition: none; }
   }
 
   .controls-note { display: none; }
@@ -1984,5 +2110,6 @@ a { color: inherit; text-decoration: none; }
 }
 
 @media (hover: none) and (pointer: coarse) and (max-width: 360px) {
-  .tc-actions { grid-template-columns: repeat(2, 62px); grid-template-rows: repeat(2, 62px); }
+  .touch-controls { padding: 8px; gap: 2px; }
+  .tc-actions { gap: 6px; }
 }

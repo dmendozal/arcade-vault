@@ -3,6 +3,7 @@
 > **Status:** Implementado  
 > **Depends on:** SPEC 05, SPEC 07, SPEC 08, SPEC 09
 > **Date:** 2026-11-29
+> **Nota:** la apariencia del gamepad (carcasa neón, A/B en fila con leyenda) cambió en el SPEC 11; este spec sigue definiendo el comportamiento.
 > **Objective:** Hacer jugables en un móvil táctil los cuatro juegos con motor real (Asteroids, Tetris, Arkanoid y Snake) mediante un gamepad en pantalla estándar (el mismo diseño en todos los juegos: cruceta a la izquierda y botones A y B a la derecha), declarado por juego en `GAME_REGISTRY`, que emite eventos de teclado sintéticos y se muestra solo con `(hover: none) and (pointer: coarse)` en un layout vertical sin scroll.
 
 ---
