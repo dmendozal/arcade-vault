@@ -71,6 +71,7 @@ Referencias en `references/`: `templates/` (prototipo), `home-about/` (prototipo
 - Utiliza siempre /frontend-design para diseñar la interfaz de usuario.
 - `/game-spec <referencia | descripción>` (`.claude/skills/game-spec/`, solo invocación manual): genera `specs/NN-<id>-game.md` en borrador para portar o crear un juego con su leaderboard. Lee `/spec` (`~/.claude/skills/spec/`), consulta el catálogo real en Supabase, pregunta lo que falta y no escribe código. Incluye `template.md` y `checklist.md`.
 - `@game-planner` (`.claude/agents/game-planner.md`): agente que decide qué juego encaja con la plataforma. Lee el catálogo real, los motores y su memoria `references/game-suggestions.md` (estados `sugerido`/`aprobado`/`descartado`/`implementado`), propone 1–3 candidatos y deja un brief para `/game-spec`. No escribe specs ni código.
+- `@skin-designer` (`.claude/agents/skin-designer.md`): agente que audita e implementa que todo juego con motor tenga las skins `classic` (default), `neon` y `retro`, con buen contraste en oscuro (WCAG ≥ 3:1). Contrato en `lib/games/skins.ts` y `lib/games/<id>/skins.ts` (`setSkin` en el motor); su memoria es `references/game-with-themes.md`. Solo toca colores, no la lógica de juego.
 - `/spec` y `/spec-impl` vienen de `Klerith/fernando-skills` (instaladas globalmente).
 
 ## Herramientas

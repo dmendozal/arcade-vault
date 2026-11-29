@@ -40,7 +40,7 @@ Guárdalos como `specs/game-jam/<game-id>/NN-<game-id>-<slug>.md` con NN = `01`,
 
 | NN | Slug | Contenido |
 |---|---|---|
-| 01 | `engine` | **Núcleo jugable e integrado**: motor `lib/games/<id>/`, `components/<id>-canvas.tsx`, entrada en `GAME_REGISTRY`, migración `add_<id>_game`, cover `.cover-<id>`, HUD de la plataforma, guardado en el leaderboard, `references/implemented-games.md` y `CLAUDE.md`. Debe poder jugarse y puntuar de principio a fin. |
+| 01 | `engine` | **Núcleo jugable e integrado**: motor `lib/games/<id>/`, `components/<id>-canvas.tsx`, entrada en `GAME_REGISTRY`, migración `add_<id>_game`, cover `.cover-<id>`, HUD de la plataforma, las 3 skins obligatorias (`classic`, `neon`, `retro` en `lib/games/<id>/skins.ts`, con `setSkin`; ver `references/game-with-themes.md`), guardado en el leaderboard, `references/implemented-games.md` y `CLAUDE.md`. Debe poder jugarse y puntuar de principio a fin. |
 | 02 | `mechanics` | **Extensión de mecánicas** sobre el motor de 01: 2–3 elementos nuevos (power-ups, enemigos, combos, bonus…) con constantes y fórmulas. Sin migración ni cambios de catálogo salvo que se justifique. |
 
 ### Estructura obligatoria (calcada de `specs/07-tetris-game.md`, `specs/08-arkanoid-game.md` y `specs/09-snake-game.md`)
