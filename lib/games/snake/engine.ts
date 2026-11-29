@@ -12,6 +12,8 @@ import {
   TICK_STEP_MS,
 } from "./constants";
 import { FRUITS, FRUITS_SHEET_SRC, type SpriteRect } from "./sprites";
+import { SNAKE_SKINS, type SnakePalette } from "./skins";
+import { DEFAULT_SKIN, type SkinId } from "../skins";
 
 export const WORLD_WIDTH = 800;
 export const WORLD_HEIGHT = 600;
@@ -29,6 +31,7 @@ export interface SnakeEngine {
   resume(): void; // reinicia la referencia de tiempo y el acumulador de tick
   restart(): void; // serpiente de 3 segmentos, puntaje 0, nivel 1
   endGame(): void; // fuerza gameover con el puntaje actual
+  setSkin(skin: SkinId): void; // cambia la paleta en caliente
   destroy(): void; // cancela rAF y quita listeners (idempotente)
 }
 
@@ -68,21 +71,19 @@ const sameDir = (a: Direction, b: Direction) => a.dx === b.dx && a.dy === b.dy;
 const oppositeDir = (a: Direction, b: Direction) =>
   a.dx === -b.dx && a.dy === -b.dy;
 
-const BOARD_LIGHT = "#aad751";
-const BOARD_DARK = "#a2d149";
-const BODY_COLOR = "#4a75e8";
-const HEAD_COLOR = "#3a5fc4";
 const FRUIT_MAX_SIDE = CELL - 4;
 const FRUIT_SPRITES = Object.values(FRUITS);
 
 export function createSnakeEngine(
   canvas: HTMLCanvasElement,
   callbacks: SnakeCallbacks = {},
+  options: { skin?: SkinId } = {},
 ): SnakeEngine {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D no disponible");
 
   // ── Estado (encapsulado en el cierre) ───────────────────────────────────────
+  let pal: SnakePalette = SNAKE_SKINS[options.skin ?? DEFAULT_SKIN];
   let snake: Cell[] = []; // cabeza primero
   let direction: Direction = RIGHT;
   let turnQueue: Direction[] = [];
@@ -219,7 +220,7 @@ export function createSnakeEngine(
       cell.row * CELL + INSET,
       CELL - INSET * 2,
       CELL - INSET * 2,
-      10,
+      pal.radius,
     );
     ctx.fill();
   };
@@ -230,7 +231,7 @@ export function createSnakeEngine(
     const y = Math.min(a.row, b.row) * CELL + INSET;
     const w = (Math.abs(a.col - b.col) + 1) * CELL - INSET * 2;
     const h = (Math.abs(a.row - b.row) + 1) * CELL - INSET * 2;
-    ctx.fillStyle = BODY_COLOR;
+    ctx.fillStyle = pal.body;
     ctx.fillRect(x, y, w, h);
   };
 
@@ -243,11 +244,11 @@ export function createSnakeEngine(
     for (const side of [-1, 1]) {
       const ex = cx + direction.dx * 7 + px * side * 8;
       const ey = cy + direction.dy * 7 + py * side * 8;
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = pal.eyeWhite;
       ctx.beginPath();
       ctx.arc(ex, ey, 6, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = "#1b1b1b";
+      ctx.fillStyle = pal.eyePupil;
       ctx.beginPath();
       ctx.arc(ex + direction.dx * 2, ey + direction.dy * 2, 3, 0, Math.PI * 2);
       ctx.fill();
@@ -257,12 +258,30 @@ export function createSnakeEngine(
   const draw = () => {
     for (let row = 0; row < ROWS; row++) {
       for (let col = 0; col < COLS; col++) {
-        ctx.fillStyle = (col + row) % 2 === 0 ? BOARD_LIGHT : BOARD_DARK;
+        ctx.fillStyle = (col + row) % 2 === 0 ? pal.boardLight : pal.boardDark;
         ctx.fillRect(col * CELL, row * CELL, CELL, CELL);
       }
     }
 
-    if (fruit && fruitsImage) {
+    if (fruit && pal.fruit) {
+      const cx = fruit.col * CELL + CELL / 2;
+      const cy = fruit.row * CELL + CELL / 2;
+      const r = FRUIT_MAX_SIDE / 2 - 2;
+      ctx.fillStyle = pal.fruit;
+      if (pal.glow > 0) {
+        ctx.shadowColor = pal.fruit;
+        ctx.shadowBlur = pal.glow;
+      }
+      if (pal.fruitShape === "circle") {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      }
+      ctx.shadowBlur = 0;
+      ctx.shadowColor = "transparent";
+    } else if (fruit && fruitsImage) {
       const { x, y, w, h } = fruit.sprite;
       const scale = Math.min(FRUIT_MAX_SIDE / w, FRUIT_MAX_SIDE / h);
       const dw = w * scale;
@@ -280,12 +299,19 @@ export function createSnakeEngine(
       );
     }
 
-    for (let i = 1; i < snake.length; i++) drawConnector(snake[i - 1], snake[i]);
-    for (let i = snake.length - 1; i >= 1; i--) drawSegment(snake[i], BODY_COLOR);
-    if (snake.length > 0) {
-      drawSegment(snake[0], HEAD_COLOR);
-      drawEyes(snake[0]);
+    if (pal.glow > 0) {
+      ctx.shadowColor = pal.body;
+      ctx.shadowBlur = pal.glow;
     }
+    for (let i = 1; i < snake.length; i++) drawConnector(snake[i - 1], snake[i]);
+    for (let i = snake.length - 1; i >= 1; i--) drawSegment(snake[i], pal.body);
+    if (snake.length > 0) {
+      if (pal.glow > 0) ctx.shadowColor = pal.head;
+      drawSegment(snake[0], pal.head);
+    }
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = "transparent";
+    if (snake.length > 0) drawEyes(snake[0]);
   };
 
   // ── Entrada ─────────────────────────────────────────────────────────────────
@@ -392,6 +418,11 @@ export function createSnakeEngine(
       if (!running || gameState !== "playing") return;
       stopLoop();
       finish("gameover");
+    },
+
+    setSkin(skin) {
+      pal = SNAKE_SKINS[skin];
+      draw(); // repinta ya, también si el juego está en pausa
     },
 
     destroy() {

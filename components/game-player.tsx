@@ -10,6 +10,13 @@ import {
   type GameCanvasHandle,
   type RegisteredGame,
 } from "@/lib/games/registry";
+import {
+  DEFAULT_SKIN,
+  SKIN_LABELS,
+  loadSkin,
+  saveSkin,
+  type SkinId,
+} from "@/lib/games/skins";
 
 const LIVES = 3;
 const POINTS_PER_LEVEL = 2500;
@@ -34,6 +41,21 @@ export function GamePlayer({ game }: { game: Game }) {
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [skin, setSkin] = useState<SkinId>(DEFAULT_SKIN);
+  const skins = registered?.skins ?? [];
+
+  // Lee la skin guardada tras hidratar (localStorage solo existe en cliente).
+  useEffect(() => {
+    if (skins.length === 0) return;
+    const saved = loadSkin(game.id);
+    if (skins.includes(saved)) setSkin(saved); // eslint-disable-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game.id]);
+
+  const chooseSkin = (next: SkinId) => {
+    setSkin(next);
+    saveSkin(game.id, next);
+  };
 
   const name = nameEdit ?? user?.name ?? "INVITADO";
   const level = registered
@@ -152,6 +174,7 @@ export function GamePlayer({ game }: { game: Game }) {
           {registered ? (
             <registered.Canvas
               ref={canvasRef}
+              skin={skin}
               onScore={setScore}
               onLives={setLives}
               onLevel={setEngineLevel}
@@ -196,6 +219,27 @@ export function GamePlayer({ game }: { game: Game }) {
           <span>CARGA · 1MB</span>
         </div>
       </div>
+
+      {skins.length > 0 && (
+        <div className="gp-themer" role="group" aria-label="Skin">
+          <span className="label">SKIN</span>
+          {skins.map((id) => (
+            <button
+              key={id}
+              type="button"
+              className={`swatch skin-${id}${skin === id ? " active" : ""}`}
+              aria-pressed={skin === id}
+              onClick={(e) => {
+                e.currentTarget.blur(); // Espacio no debe reactivar el chip
+                chooseSkin(id);
+              }}
+            >
+              <span className="dot" />
+              {SKIN_LABELS[id]}
+            </button>
+          ))}
+        </div>
+      )}
 
       {registered && (
         <>

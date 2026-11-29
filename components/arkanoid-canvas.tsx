@@ -8,6 +8,7 @@ import {
   type ArkanoidCallbacks,
   type ArkanoidEngine,
 } from "@/lib/games/arkanoid/engine";
+import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
 
 export interface ArkanoidCanvasHandle {
   pause: () => void;
@@ -18,6 +19,7 @@ export interface ArkanoidCanvasHandle {
 
 interface ArkanoidCanvasProps extends ArkanoidCallbacks {
   ref?: Ref<ArkanoidCanvasHandle>;
+  skin?: SkinId;
 }
 
 export function ArkanoidCanvas({
@@ -26,11 +28,13 @@ export function ArkanoidCanvas({
   onLives,
   onLevel,
   onGameOver,
+  skin = DEFAULT_SKIN,
 }: ArkanoidCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<ArkanoidEngine | null>(null);
 
   // Los callbacks se leen desde una ref para no recrear el motor si cambian.
+  const skinRef = useRef<SkinId>(skin);
   const callbacksRef = useRef<ArkanoidCallbacks>({});
   useEffect(() => {
     callbacksRef.current = { onScore, onLives, onLevel, onGameOver };
@@ -52,7 +56,7 @@ export function ArkanoidCanvas({
       onLives: (v) => callbacksRef.current.onLives?.(v),
       onLevel: (v) => callbacksRef.current.onLevel?.(v),
       onGameOver: (v) => callbacksRef.current.onGameOver?.(v),
-    });
+    }, { skin: skinRef.current });
     engineRef.current = engine;
     engine.start();
 
@@ -61,6 +65,11 @@ export function ArkanoidCanvas({
       engineRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    skinRef.current = skin;
+    engineRef.current?.setSkin(skin);
+  }, [skin]);
 
   return (
     <canvas

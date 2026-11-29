@@ -23,6 +23,8 @@ import {
   type BlockColor,
   type SpriteRect,
 } from "./sprites";
+import { ARKANOID_SKINS, type ArkanoidPalette } from "./skins";
+import { DEFAULT_SKIN, type SkinId } from "../skins";
 
 export const WORLD_WIDTH = 800;
 export const WORLD_HEIGHT = 600;
@@ -40,6 +42,7 @@ export interface ArkanoidEngine {
   resume(): void; // reinicia la referencia de tiempo para evitar saltos
   restart(): void; // puntaje 0, vidas 3, nivel 1, paleta centrada
   endGame(): void; // fuerza gameover con el puntaje actual
+  setSkin(skin: SkinId): void; // cambia la paleta en caliente
   destroy(): void; // cancela rAF y quita listeners (idempotente)
 }
 
@@ -74,11 +77,13 @@ const isGameKey = (key: string): key is KeyName =>
 export function createArkanoidEngine(
   canvas: HTMLCanvasElement,
   callbacks: ArkanoidCallbacks = {},
+  options: { skin?: SkinId } = {},
 ): ArkanoidEngine {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D no disponible");
 
   // ── Estado (encapsulado en el cierre) ───────────────────────────────────────
+  let pal: ArkanoidPalette = ARKANOID_SKINS[options.skin ?? DEFAULT_SKIN];
   const paddle = { x: 0, y: PADDLE_Y, w: PADDLE_W, h: PADDLE_H };
   const ball = { x: 0, y: 0, w: BALL_SIZE, h: BALL_SIZE, vx: 0, vy: 0 };
   let blocks: Block[] = [];
@@ -250,30 +255,72 @@ export function createArkanoidEngine(
     ctx.drawImage(spritesheet, sp.sx, sp.sy, sp.sw, sp.sh, x, y, w, h);
   };
 
+  // Formas vectoriales (neon/retro) con glow opcional que se restablece al acabar.
+  const fillShape = (
+    color: string,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    round: boolean,
+    alpha = 1,
+  ) => {
+    ctx.globalAlpha = alpha;
+    if (pal.glow > 0) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = pal.glow;
+    }
+    ctx.fillStyle = color;
+    if (round) {
+      ctx.beginPath();
+      ctx.arc(x + w / 2, y + h / 2, w / 2, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillRect(x, y, w, h);
+    }
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = "transparent";
+    ctx.globalAlpha = 1;
+  };
+
+  const drawBlock = (b: { x: number; y: number; w: number; h: number; color: BlockColor }) => {
+    if (pal.useSprites) drawRect(SPRITES.blocks[b.color], b.x, b.y, b.w, b.h);
+    else fillShape(pal.blocks[b.color], b.x + 1, b.y + 1, b.w - 2, b.h - 2, false);
+  };
+
   const draw = () => {
-    ctx.fillStyle = "#000";
+    ctx.fillStyle = pal.background;
     ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-    if (!spritesheet) return; // hasta que carga solo se pinta el fondo
+    if (pal.useSprites && !spritesheet) return; // hasta que carga solo se pinta el fondo
 
     for (const block of blocks) {
-      if (block.alive)
-        drawRect(SPRITES.blocks[block.color], block.x, block.y, block.w, block.h);
+      if (block.alive) drawBlock(block);
     }
 
     for (const exp of explosions) {
-      const frameIndex = Math.min(
-        Math.floor((exp.elapsed / EXPLOSION_DURATION) * 4),
-        3,
-      );
-      drawRect(EXPLOSION_FRAMES[exp.color][frameIndex], exp.x, exp.y, exp.w, exp.h);
+      if (pal.useSprites) {
+        const frameIndex = Math.min(
+          Math.floor((exp.elapsed / EXPLOSION_DURATION) * 4),
+          3,
+        );
+        drawRect(EXPLOSION_FRAMES[exp.color][frameIndex], exp.x, exp.y, exp.w, exp.h);
+      } else {
+        const t = Math.min(exp.elapsed / EXPLOSION_DURATION, 1);
+        fillShape(pal.blocks[exp.color], exp.x, exp.y, exp.w, exp.h, false, 1 - t);
+      }
     }
 
-    drawRect(SPRITES.paddle, paddle.x, paddle.y, paddle.w, paddle.h);
-    drawRect(SPRITES.ball, ball.x, ball.y, ball.w, ball.h);
+    if (pal.useSprites) {
+      drawRect(SPRITES.paddle, paddle.x, paddle.y, paddle.w, paddle.h);
+      drawRect(SPRITES.ball, ball.x, ball.y, ball.w, ball.h);
+    } else {
+      fillShape(pal.paddle, paddle.x, paddle.y, paddle.w, paddle.h, false);
+      fillShape(pal.ball, ball.x, ball.y, ball.w, ball.h, true);
+    }
 
     // HUD original del canvas
     if (gameState === "playing") {
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = pal.hudText;
       ctx.font = "bold 18px monospace";
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
@@ -284,7 +331,8 @@ export function createArkanoidEngine(
       const ballSpacing = 4;
       for (let i = 0; i < lives; i++) {
         const bx = WORLD_WIDTH - 10 - (lives - i) * (ballSize + ballSpacing);
-        drawRect(SPRITES.ball, bx, 10, ballSize, ballSize);
+        if (pal.useSprites) drawRect(SPRITES.ball, bx, 10, ballSize, ballSize);
+        else fillShape(pal.ball, bx, 10, ballSize, ballSize, true);
       }
     }
   };
@@ -399,6 +447,11 @@ export function createArkanoidEngine(
       if (!running || gameState !== "playing") return;
       stopLoop();
       finish("gameover");
+    },
+
+    setSkin(skin) {
+      pal = ARKANOID_SKINS[skin];
+      draw(); // repinta ya, también si el juego está en pausa
     },
 
     destroy() {

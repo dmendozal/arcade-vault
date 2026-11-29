@@ -8,6 +8,7 @@ import { ArkanoidCanvas } from "@/components/arkanoid-canvas";
 import { AsteroidsCanvas } from "@/components/asteroids-canvas";
 import { SnakeCanvas } from "@/components/snake-canvas";
 import { TetrisCanvas } from "@/components/tetris-canvas";
+import type { SkinId } from "@/lib/games/skins";
 
 // Solo se importa desde Client Components (components/game-player.tsx).
 
@@ -20,6 +21,7 @@ export interface GameCanvasHandle {
 
 export interface GameCanvasProps {
   ref?: Ref<GameCanvasHandle>;
+  skin?: SkinId;
   onScore?: (score: number) => void;
   onLives?: (lives: number) => void;
   onLevel?: (level: number) => void;
@@ -30,6 +32,7 @@ export interface RegisteredGame {
   Canvas: ComponentType<GameCanvasProps>;
   hasLives: boolean; // false → el HUD muestra "—" en Vidas
   controls: ReactNode; // nota de controles bajo el CRT
+  skins: readonly SkinId[]; // skins soportadas (vacío = aún sin skins)
 }
 
 const key = (label: string) => h("kbd", null, label);
@@ -47,6 +50,7 @@ export const GAME_REGISTRY: Record<string, RegisteredGame> = {
   asteroids: {
     Canvas: AsteroidsCanvas,
     hasLives: true,
+    skins: ["classic", "neon", "retro"],
     controls: controlsNote(
       [key("←"), " ", key("→"), " girar"],
       [key("↑"), " propulsar"],
@@ -56,6 +60,7 @@ export const GAME_REGISTRY: Record<string, RegisteredGame> = {
   tetris: {
     Canvas: TetrisCanvas,
     hasLives: false,
+    skins: [],
     controls: controlsNote(
       [key("←"), " ", key("→"), " mover"],
       [key("↑"), " o ", key("X"), " rotar"],
@@ -66,6 +71,7 @@ export const GAME_REGISTRY: Record<string, RegisteredGame> = {
   arkanoid: {
     Canvas: ArkanoidCanvas,
     hasLives: true,
+    skins: ["classic", "neon", "retro"],
     controls: controlsNote(
       [key("←"), " ", key("→"), " mover"],
       ["o el ", "ratón"],
@@ -74,6 +80,7 @@ export const GAME_REGISTRY: Record<string, RegisteredGame> = {
   serpentina: {
     Canvas: SnakeCanvas,
     hasLives: false,
+    skins: ["classic", "neon", "retro"],
     controls: controlsNote(
       [key("←"), " ", key("↑"), " ", key("→"), " ", key("↓"), " mover"],
       ["o ", key("W"), " ", key("A"), " ", key("S"), " ", key("D")],

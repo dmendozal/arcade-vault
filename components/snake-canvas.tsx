@@ -8,6 +8,7 @@ import {
   type SnakeCallbacks,
   type SnakeEngine,
 } from "@/lib/games/snake/engine";
+import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
 
 export interface SnakeCanvasHandle {
   pause: () => void;
@@ -18,6 +19,7 @@ export interface SnakeCanvasHandle {
 
 interface SnakeCanvasProps extends SnakeCallbacks {
   ref?: Ref<SnakeCanvasHandle>;
+  skin?: SkinId;
 }
 
 export function SnakeCanvas({
@@ -26,11 +28,13 @@ export function SnakeCanvas({
   onLives,
   onLevel,
   onGameOver,
+  skin = DEFAULT_SKIN,
 }: SnakeCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<SnakeEngine | null>(null);
 
   // Los callbacks se leen desde una ref para no recrear el motor si cambian.
+  const skinRef = useRef<SkinId>(skin);
   const callbacksRef = useRef<SnakeCallbacks>({});
   useEffect(() => {
     callbacksRef.current = { onScore, onLives, onLevel, onGameOver };
@@ -47,12 +51,16 @@ export function SnakeCanvas({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const engine = createSnakeEngine(canvas, {
-      onScore: (v) => callbacksRef.current.onScore?.(v),
-      onLives: (v) => callbacksRef.current.onLives?.(v),
-      onLevel: (v) => callbacksRef.current.onLevel?.(v),
-      onGameOver: (v) => callbacksRef.current.onGameOver?.(v),
-    });
+    const engine = createSnakeEngine(
+      canvas,
+      {
+        onScore: (v) => callbacksRef.current.onScore?.(v),
+        onLives: (v) => callbacksRef.current.onLives?.(v),
+        onLevel: (v) => callbacksRef.current.onLevel?.(v),
+        onGameOver: (v) => callbacksRef.current.onGameOver?.(v),
+      },
+      { skin: skinRef.current },
+    );
     engineRef.current = engine;
     engine.start();
 
@@ -61,6 +69,11 @@ export function SnakeCanvas({
       engineRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    skinRef.current = skin;
+    engineRef.current?.setSkin(skin);
+  }, [skin]);
 
   return (
     <canvas
