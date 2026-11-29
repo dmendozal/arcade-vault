@@ -17,6 +17,7 @@ Estados: `pendiente` · `ok` · `falla`.
 | `tetris` (play) | pendiente | pendiente | pendiente | pendiente | — | SPEC 10 implementado; sin re-auditar |
 | `arkanoid` (play) | pendiente | pendiente | pendiente | pendiente | — | SPEC 10 implementado; sin re-auditar |
 | `serpentina` (play) | pendiente | pendiente | pendiente | pendiente | — | SPEC 10 implementado; sin re-auditar |
+| `frogger` (play) | ok | ok | ok | ok | 2026-11-30 | touch: cruceta 4 flechas `tap`, sin A/B (el motor ignora `e.repeat`, lee `e.key`); botones 56×56; canvas 8:7 centrado con barras, completo; tap emite keydown+keyup ArrowUp; sin overflow horizontal ni errores de consola. Verificado en build :3002 |
 
 ## Requisitos para un juego nuevo
 

@@ -6,6 +6,7 @@ import {
 } from "react";
 import { ArkanoidCanvas } from "@/components/arkanoid-canvas";
 import { AsteroidsCanvas } from "@/components/asteroids-canvas";
+import { FroggerCanvas } from "@/components/frogger-canvas";
 import { SnakeCanvas } from "@/components/snake-canvas";
 import { TetrisCanvas } from "@/components/tetris-canvas";
 import type { SkinId } from "@/lib/games/skins";
@@ -129,6 +130,24 @@ export const GAME_REGISTRY: Record<string, RegisteredGame> = {
       dpad: {
         left: arrow("Left", "hold", "Mover la pala a la izquierda"),
         right: arrow("Right", "hold", "Mover la pala a la derecha"),
+      },
+      actions: {},
+    },
+  },
+  frogger: {
+    Canvas: FroggerCanvas,
+    hasLives: true,
+    skins: ["classic", "neon", "retro"],
+    controls: controlsNote(
+      [key("←"), " ", key("↑"), " ", key("→"), " ", key("↓"), " saltar"],
+      ["o ", key("W"), " ", key("A"), " ", key("S"), " ", key("D")],
+    ),
+    touch: {
+      dpad: {
+        up: arrow("Up", "tap", "Saltar hacia arriba"),
+        left: arrow("Left", "tap", "Saltar a la izquierda"),
+        right: arrow("Right", "tap", "Saltar a la derecha"),
+        down: arrow("Down", "tap", "Saltar hacia abajo"),
       },
       actions: {},
     },

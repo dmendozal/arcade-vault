@@ -11,6 +11,7 @@ Estados: `pendiente` · `ok` · `falla contraste`.
 | `asteroids` | ok | ok | ok | 6.18 (neon, asteroide); texto ≥ 15.84 | 2026-11-29 | Paleta en `lib/games/asteroids/skins.ts`; glow neon 8px. |
 | `tetris` | pendiente | pendiente | pendiente | — | — | |
 | `arkanoid` | ok | ok | ok | 5.61 (neon, magenta); retro 5.82; texto ≥ 15.84 | 2026-11-29 | Paleta en `lib/games/arkanoid/skins.ts`. classic usa el spritesheet original (contraste de sprites no medido); neon/retro dibujan formas vectoriales. |
+| `frogger` | ok | ok | ok | 3.26 (retro, patas sobre tronco); 3.41 (neon, patas/tronco); resto ≥ 3.43; texto HUD ≥ 18.1 | 2026-11-30 | Paleta en `lib/games/frogger/skins.ts` (campo `glow`: 8px en neon, 0 en classic/retro). classic no cumple 3:1 en tronco/río (2.34), tortuga sumergida (1.65), rana sobre tortuga (2.43) ni rana en bahía (1.46): se mantiene por la regla de cero regresión. En neon/retro tronco y tortuga son de tono medio para que rana y río contrasten ≥ 3. Zonas río/carretera de neon/retro se distinguen por tono más que por luminancia (1.08-1.18). No verificado en navegador: `/games/frogger/play` da 404 (falta fila en Supabase `games`). |
 
 ## Requisitos para un juego nuevo
 
