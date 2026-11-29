@@ -8,7 +8,7 @@ Estados: `pendiente` · `ok` · `falla contraste`.
 | Juego | classic | neon | retro | Contraste mínimo | Fecha | Notas |
 |---|---|---|---|---|---|---|
 | `serpentina` | pendiente | pendiente | pendiente | — | — | |
-| `asteroids` | pendiente | pendiente | pendiente | — | — | |
+| `asteroids` | ok | ok | ok | 6.18 (neon, asteroide); texto ≥ 15.84 | 2026-11-29 | Paleta en `lib/games/asteroids/skins.ts`; glow neon 8px. |
 | `tetris` | pendiente | pendiente | pendiente | — | — | |
 | `arkanoid` | pendiente | pendiente | pendiente | — | — | |
 

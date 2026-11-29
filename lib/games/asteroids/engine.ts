@@ -20,6 +20,8 @@ import {
   Ship,
   type HeldKeys,
 } from "./entities";
+import { ASTEROIDS_SKINS, type AsteroidsPalette } from "./skins";
+import { DEFAULT_SKIN, type SkinId } from "../skins";
 import { dist, rand } from "./utils";
 
 export { WORLD_WIDTH, WORLD_HEIGHT };
@@ -39,6 +41,7 @@ export interface AsteroidsEngine {
   resume(): void;
   restart(): void; // reinicia puntaje, vidas y nivel
   endGame(): void; // fuerza gameover con el puntaje actual
+  setSkin(skin: SkinId): void; // cambia la paleta en caliente
   destroy(): void; // cancela rAF y quita listeners
 }
 
@@ -47,11 +50,13 @@ const GAME_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "Space"]);
 export function createAsteroidsEngine(
   canvas: HTMLCanvasElement,
   callbacks: AsteroidsCallbacks = {},
+  options: { skin?: SkinId } = {},
 ): AsteroidsEngine {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D no disponible");
 
   // ── Estado (encapsulado en el cierre) ───────────────────────────────────────
+  let pal: AsteroidsPalette = ASTEROIDS_SKINS[options.skin ?? DEFAULT_SKIN];
   let ship = new Ship();
   let bullets: Bullet[] = [];
   let asteroids: Asteroid[] = [];
@@ -271,7 +276,7 @@ export function createAsteroidsEngine(
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(-Math.PI / 2);
-    ctx.strokeStyle = "#fff";
+    ctx.strokeStyle = pal.lifeIcon;
     ctx.lineWidth = 1.2;
     ctx.lineJoin = "round";
     ctx.beginPath();
@@ -285,7 +290,7 @@ export function createAsteroidsEngine(
   };
 
   const drawHUD = () => {
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = pal.hudText;
     ctx.font = "15px monospace";
     ctx.textBaseline = "alphabetic";
 
@@ -299,20 +304,31 @@ export function createAsteroidsEngine(
 
     if (ship.tripleShot > 0) {
       ctx.textAlign = "left";
-      ctx.fillStyle = "#0ff";
+      ctx.fillStyle = pal.hudPowerUp;
       ctx.fillText(`3x  ${ship.tripleShot.toFixed(1)}s`, 14, 46);
     }
   };
 
+  // Glow moderado (skin neon): se restablece tras cada grupo de elementos.
+  const withGlow = (color: string, fn: () => void) => {
+    if (pal.glow > 0) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = pal.glow;
+    }
+    fn();
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = "transparent";
+  };
+
   const draw = () => {
-    ctx.fillStyle = "#000";
+    ctx.fillStyle = pal.background;
     ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
-    particles.forEach((p) => p.draw(ctx));
-    asteroids.forEach((a) => a.draw(ctx));
-    powerUps.forEach((p) => p.draw(ctx));
-    bullets.forEach((b) => b.draw(ctx));
-    ship.draw(ctx);
+    withGlow(pal.asteroid, () => particles.forEach((p) => p.draw(ctx, pal)));
+    withGlow(pal.asteroid, () => asteroids.forEach((a) => a.draw(ctx, pal)));
+    withGlow(pal.powerUp, () => powerUps.forEach((p) => p.draw(ctx, pal)));
+    withGlow(pal.bullet, () => bullets.forEach((b) => b.draw(ctx, pal)));
+    withGlow(pal.ship, () => ship.draw(ctx, pal));
 
     drawHUD();
   };
@@ -378,6 +394,11 @@ export function createAsteroidsEngine(
       state = "gameover";
       clearKeys();
       callbacks.onGameOver?.(score);
+    },
+
+    setSkin(skin) {
+      pal = ASTEROIDS_SKINS[skin];
+      draw(); // repinta ya, también si el juego está en pausa
     },
 
     destroy() {
