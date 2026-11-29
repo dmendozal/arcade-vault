@@ -71,7 +71,7 @@ export const GAME_REGISTRY: Record<string, RegisteredGame> = {
   arkanoid: {
     Canvas: ArkanoidCanvas,
     hasLives: true,
-    skins: [],
+    skins: ["classic", "neon", "retro"],
     controls: controlsNote(
       [key("←"), " ", key("→"), " mover"],
       ["o el ", "ratón"],
@@ -80,7 +80,7 @@ export const GAME_REGISTRY: Record<string, RegisteredGame> = {
   serpentina: {
     Canvas: SnakeCanvas,
     hasLives: false,
-    skins: [],
+    skins: ["classic", "neon", "retro"],
     controls: controlsNote(
       [key("←"), " ", key("↑"), " ", key("→"), " ", key("↓"), " mover"],
       ["o ", key("W"), " ", key("A"), " ", key("S"), " ", key("D")],

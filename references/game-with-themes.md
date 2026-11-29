@@ -7,10 +7,10 @@ Estados: `pendiente` · `ok` · `falla contraste`.
 
 | Juego | classic | neon | retro | Contraste mínimo | Fecha | Notas |
 |---|---|---|---|---|---|---|
-| `serpentina` | pendiente | pendiente | pendiente | — | — | |
+| `serpentina` | ok | ok | ok | 6.18 (neon, fruta); retro ≥ 7.58 | 2026-11-29 | Paleta en `lib/games/snake/skins.ts`. classic conserva el tablero verde original y oscurece el azul (cuerpo #2f55c9 ≥ 3.60:1, cabeza #1f3a9e ≥ 5.4:1); neon/retro dibujan la fruta como forma geométrica (sin sprites). |
 | `asteroids` | ok | ok | ok | 6.18 (neon, asteroide); texto ≥ 15.84 | 2026-11-29 | Paleta en `lib/games/asteroids/skins.ts`; glow neon 8px. |
 | `tetris` | pendiente | pendiente | pendiente | — | — | |
-| `arkanoid` | pendiente | pendiente | pendiente | — | — | |
+| `arkanoid` | ok | ok | ok | 5.61 (neon, magenta); retro 5.82; texto ≥ 15.84 | 2026-11-29 | Paleta en `lib/games/arkanoid/skins.ts`. classic usa el spritesheet original (contraste de sprites no medido); neon/retro dibujan formas vectoriales. |
 
 ## Requisitos para un juego nuevo
 
