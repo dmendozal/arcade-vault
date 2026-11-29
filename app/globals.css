@@ -713,15 +713,6 @@ a { color: inherit; text-decoration: none; }
   font-family: inherit;
   text-align: center;
 }
-.touch-notice {
-  display: none;
-  margin: 12px 0 0;
-  text-align: center;
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--yellow);
-}
-@media (pointer: coarse) { .touch-notice { display: block; } }
 
 /* fake in-screen game */
 .game-arena {
@@ -1835,3 +1826,163 @@ a { color: inherit; text-decoration: none; }
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 @keyframes spinpix { to { transform: rotate(360deg); } }
+
+/* ===== touch controls (SPEC 10) ===== */
+/* Gamepad estándar para todos los juegos: cruceta a la izquierda y botones A/B a
+   la derecha. Solo aparece en dispositivos táctiles (sin hover y puntero grueso);
+   usa los tokens del portal, no los colores de la skin. */
+.crt-screen { touch-action: none; }
+
+.touch-controls { display: none; }
+
+@media (hover: none) and (pointer: coarse) {
+  .touch-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 6px 0;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Cruceta: 3 × 3 con el centro decorativo. */
+  .tc-dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 56px);
+    grid-template-rows: repeat(3, 56px);
+    grid-template-areas:
+      ".    up    ."
+      "left hub   right"
+      ".    down  .";
+    gap: 6px;
+  }
+  .tc-dpad .tc-btn[data-dir="up"] { grid-area: up; }
+  .tc-dpad .tc-btn[data-dir="left"] { grid-area: left; }
+  .tc-dpad .tc-btn[data-dir="right"] { grid-area: right; }
+  .tc-dpad .tc-btn[data-dir="down"] { grid-area: down; }
+  .tc-hub {
+    grid-area: hub;
+    place-self: center;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--bg-3);
+    box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.8);
+  }
+
+  /* Acciones: B abajo a la izquierda y A arriba a la derecha, como en un mando. */
+  .tc-actions {
+    display: grid;
+    grid-template-columns: repeat(2, 70px);
+    grid-template-rows: repeat(2, 70px);
+    gap: 8px 6px;
+  }
+  .tc-actions .tc-btn[data-slot="a"] { grid-column: 2; grid-row: 1; }
+  .tc-actions .tc-btn[data-slot="b"] { grid-column: 1; grid-row: 2; }
+
+  .tc-btn {
+    --tc-color: var(--cyan);
+    --tc-glow: rgba(0, 245, 255, 0.5);
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--pixel);
+    font-size: 20px;
+    line-height: 1;
+    color: var(--ink);
+    background: var(--bg-3);
+    border: 2px solid var(--tc-color);
+    border-radius: 14px;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.6), inset 0 0 10px rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 60ms ease, background 60ms, box-shadow 60ms;
+  }
+  .tc-btn:active {
+    transform: translateY(3px);
+    background: color-mix(in srgb, var(--tc-color) 22%, var(--bg-3));
+    box-shadow: 0 0 16px var(--tc-glow), inset 0 0 12px var(--tc-glow);
+  }
+  /* Botón que el juego no usa: mismo sitio, atenuado y sin respuesta. */
+  .tc-btn.tc-off {
+    opacity: 0.22;
+    border-style: dashed;
+    border-color: var(--ink-faint);
+    box-shadow: none;
+    pointer-events: none;
+  }
+
+  .tc-actions .tc-btn {
+    --tc-color: var(--yellow);
+    --tc-glow: rgba(245, 255, 0, 0.45);
+    border-radius: 50%;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+  .tc-actions .tc-btn[data-slot="b"] {
+    --tc-color: var(--magenta);
+    --tc-glow: rgba(255, 0, 110, 0.5);
+  }
+
+  .controls-note { display: none; }
+
+  /* Controles de la partida pulsables con el dedo (≥ 44 px). */
+  .hud-actions .btn,
+  .modal .actions .btn,
+  .modal .input-row .btn { min-height: 44px; }
+  .gp-themer .swatch { min-height: 44px; }
+}
+
+@media (max-width: 640px) {
+  .av-player {
+    margin: 8px auto 12px;
+    padding: 0 10px calc(16px + env(safe-area-inset-bottom));
+  }
+  .player-hud { padding: 8px 12px; gap: 8px; margin-bottom: 8px; }
+  /* El contenedor de stats fija `gap: 24` en línea. */
+  .player-hud > div:first-child { gap: 6px 18px !important; }
+  .hud-stat { gap: 2px; }
+  .hud-stat .v { font-size: 12px; }
+  .hud-actions { width: 100%; }
+  .hud-actions .btn { flex: 1; padding: 10px 8px; }
+
+  .crt {
+    padding: 8px;
+    border-radius: 18px;
+    box-shadow: 0 0 0 3px #1b1b22, 0 0 0 4px #2a2a35, 0 18px 40px -16px rgba(0, 245, 255, 0.35);
+  }
+  .crt-bottom { margin-top: 8px; font-size: 7px; }
+  .crt-bottom span:last-child { display: none; }
+}
+
+/* En móvil la escena (HUD + pantalla + gamepad) ocupa la altura visible, así el
+   gamepad se ve sin scroll; la pantalla toma el espacio que sobra y mantiene 4:3. */
+@media (hover: none) and (pointer: coarse) and (max-width: 640px) {
+  .play-stage {
+    display: flex;
+    flex-direction: column;
+    height: max(430px, calc(100dvh - var(--site-header-h, 80px) - 24px));
+  }
+  .crt {
+    flex: 1 1 0;
+    min-height: 0;
+    container-type: size;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .crt-screen { width: min(100cqw, calc(100cqh * 4 / 3)); flex: none; }
+  .crt-bottom { display: none; }
+  .play-stage .touch-controls { flex: none; }
+}
+
+@media (hover: none) and (pointer: coarse) and (max-width: 360px) {
+  .tc-actions { grid-template-columns: repeat(2, 62px); grid-template-rows: repeat(2, 62px); }
+}
