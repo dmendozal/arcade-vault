@@ -64,12 +64,13 @@ Pendiente (cada uno en su propio spec): Auth (incluido `proxy` de refresco de se
 
 El trabajo se hace por specs numerados en `specs/` (en español, identificadores en inglés): 01 MVP de pantallas, 02 home y about, 03 formulario de contacto (Resend), 04 setup de Supabase, 05 Asteroids, 06 leaderboard y tabla `games`, 07 Tetris, 08 Arkanoid, 09 Snake. Cabecera con `Status:` (`Borrador` → `Aprobado` tras revisión humana), `Depends on:` y `Date:`. Flujo: `/spec` (genera el spec) → revisión → `/spec-impl NN` (implementa). Los juegos nuevos con motor usan `/game-spec`.
 
-Referencias en `references/`: `templates/` (prototipo), `home-about/` (prototipo de home y about), `started-games/` (código fuente de Asteroids, Tetris y Arkanoid a portar) y `source-assets/` (assets originales, p. ej. `snake-assets/`).
+Referencias en `references/`: `templates/` (prototipo), `home-about/` (prototipo de home y about), `started-games/` (código fuente de Asteroids, Tetris y Arkanoid a portar) `source-assets/` (assets originales, p. ej. `snake-assets/`) y `game-suggestions.md` (historial de sugerencias de juegos que mantiene `@game-planner`).
 
 ## Skills
 
 - Utiliza siempre /frontend-design para diseñar la interfaz de usuario.
 - `/game-spec <referencia | descripción>` (`.claude/skills/game-spec/`, solo invocación manual): genera `specs/NN-<id>-game.md` en borrador para portar o crear un juego con su leaderboard. Lee `/spec` (`~/.claude/skills/spec/`), consulta el catálogo real en Supabase, pregunta lo que falta y no escribe código. Incluye `template.md` y `checklist.md`.
+- `@game-planner` (`.claude/agents/game-planner.md`): agente que decide qué juego encaja con la plataforma. Lee el catálogo real, los motores y su memoria `references/game-suggestions.md` (estados `sugerido`/`aprobado`/`descartado`/`implementado`), propone 1–3 candidatos y deja un brief para `/game-spec`. No escribe specs ni código.
 - `/spec` y `/spec-impl` vienen de `Klerith/fernando-skills` (instaladas globalmente).
 
 ## Herramientas
