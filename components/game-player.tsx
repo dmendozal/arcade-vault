@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Game } from "@/lib/games";
 import { useSession } from "@/components/session-provider";
+import { TouchControls } from "@/components/touch-controls";
 import { submitScore } from "@/app/games/[id]/play/actions";
 import {
   GAME_REGISTRY,
@@ -125,6 +126,7 @@ export function GamePlayer({ game }: { game: Game }) {
 
   return (
     <div className="av-player fade-in">
+      <div className="play-stage">
       <div className="player-hud">
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
           <div className="hud-stat">
@@ -220,6 +222,9 @@ export function GamePlayer({ game }: { game: Game }) {
         </div>
       </div>
 
+      {registered && <TouchControls layout={registered.touch} />}
+      </div>
+
       {skins.length > 0 && (
         <div className="gp-themer" role="group" aria-label="Skin">
           <span className="label">SKIN</span>
@@ -241,14 +246,7 @@ export function GamePlayer({ game }: { game: Game }) {
         </div>
       )}
 
-      {registered && (
-        <>
-          {registered.controls}
-          <p className="touch-notice">
-            Este juego requiere teclado. En pantallas táctiles no se puede jugar.
-          </p>
-        </>
-      )}
+      {registered?.controls}
 
       {over && (
         <div className="modal-bd">
