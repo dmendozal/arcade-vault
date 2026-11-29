@@ -17,7 +17,11 @@ Configuración relevante en `next.config.ts`: `cacheComponents: true`, `partialP
 
 ## Estado del proyecto
 
-`app/` (App Router) ya implementa el producto "Arcade Vault · Portal Retro" (plataforma para jugar online y competir por puntos, UI en español): landing, `/library`, `/games/[id]`, `/games/[id]/play`, `/hall-of-fame`, `/about`, `/login`. Asteroids (SPEC 05), Tetris (SPEC 07), Arkanoid (SPEC 08) y Snake (SPEC 09, `id = 'serpentina'`, que reemplazó al mock del mismo id) tienen motor real; el resto de juegos, incluidos los mocks `caida` (que convive con `tetris`) y `bloque-buster` (que convive con `arkanoid`), usa un reproductor simulado. Cada motor vive en `lib/games/<juego>/` (TypeScript sin globals, `createXEngine(canvas, callbacks)`) con un componente de canvas delgado en `components/`; el registro `lib/games/registry.ts` (`GAME_REGISTRY`: id → canvas, `hasLives`, nota de controles) lo usa `components/game-player.tsx` para despachar, así que un juego nuevo con motor es una entrada más. Tetris tiene 7 piezas (sin la tuerca N de la referencia), tope de puntaje de 1.000.000 en el motor y nivel propio (`floor(líneas / 10) + 1`). Arkanoid usa spritesheet y sonidos servidos desde `public/games/arkanoid/` (el motor crea `Image` y `Audio` en `start()`), tiene 3 vidas, 5 niveles propios (`lib/games/arkanoid/levels.ts`), control con teclado y ratón, y termina al quedarse sin vidas o al limpiar el nivel 5 (máximo 2.080 puntos, sin tope en el motor). Snake (`lib/games/snake/`) es un juego original sin referencia: tablero de 20×15 celdas de 40 px, muros mortales y sin vidas, 10 puntos por fruta, nivel propio `floor(frutas / 5) + 1` con tick de 140 ms (−8 ms por nivel, mínimo 70 ms), cola de 2 giros sin giro de 180° y victoria al llenar las 300 celdas (máximo 2.970 puntos, sin tope en el motor); las 22 frutas pixel-art se sirven desde `public/games/snake/fruits.png` (el motor crea la `Image` en `start()`), y la serpiente y el tablero se dibujan con primitivas de canvas. El prototipo original sigue en `references/templates/` (trackeado en git) como referencia visual.
+`app/` (App Router) ya implementa el producto "Arcade Vault · Portal Retro" (plataforma para jugar online y competir por puntos, UI en español): landing (`/`, textos y datos de `lib/home.ts`), `/library`, `/games/[id]`, `/games/[id]/play`, `/hall-of-fame`, `/about` (con formulario de contacto), `/login`. Los juegos con motor real están listados en `references/implemented-games.md`; el resto de juegos, incluidos los mocks `caida` (que convive con `tetris`) y `bloque-buster` (que convive con `arkanoid`), usa un reproductor simulado. Cada motor vive en `lib/games/<juego>/` (TypeScript sin globals, `createXEngine(canvas, callbacks)`) con un componente de canvas delgado en `components/`; el registro `lib/games/registry.ts` (`GAME_REGISTRY`: id → canvas, `hasLives`, nota de controles) lo usa `components/game-player.tsx` para despachar, así que un juego nuevo con motor es una entrada más. El prototipo original sigue en `references/templates/` (trackeado en git) como referencia visual.
+
+Al terminar una partida, el modal de fin muestra "VER RANKING", que enlaza a `/hall-of-fame?game=<id>`: la página lee `searchParams` y pasa `initialTab` a `HallOfFame` (si el id no existe, cae al primer juego). La biblioteca, la home y el ranking solo listan juegos con `games.active = true` (filtro en `getGames`); las stats y la actividad de la home (`STATS`, `ACTIVITY` en `lib/home.ts`) solo mencionan juegos reales.
+
+Formulario de contacto (SPEC 03): la Server Action `sendContactMessage` (`app/about/actions.ts`) envía el mensaje con Resend (remitente `onboarding@resend.dev`), valida y limpia los campos (anti header injection) y devuelve un error genérico al usuario. Componente: `components/contact-form.tsx`.
 
 El catálogo y los puntajes viven en Supabase (SPEC 06): la capa de lectura está en `lib/data/` (`getGames`, `getGame`, `getTopScores`, con `use cache` y los tags `games` y `scores`) y los puntajes se guardan con la Server Action `submitScore` (`app/games/[id]/play/actions.ts`), que invalida el tag `scores` con `updateTag`. `lib/games.ts` solo conserva tipos y `CATS`. La sesión sigue siendo `localStorage["av_user"]` (solo cliente, hasta el spec de Auth).
 
@@ -37,7 +41,7 @@ El `README.md` indica que el proyecto sigue Spec Driven Design (comandos `/spec`
 
 Proyecto vinculado: `emrhttofgulwnllfvvdn`, gestionado con el MCP de Supabase (`.mcp.json`, versionado: solo contiene el `project_ref`, no secretos). No hay Supabase CLI ni entorno local.
 
-Variables de entorno (`.env.local`, plantilla en `.env.example`): `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Usar siempre la publishable key; nunca `service_role` ni la `anon` legacy, y jamás en variables `NEXT_PUBLIC_`.
+Variables de entorno (`.env.local`, plantilla en `.env.example`): `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; para el formulario de contacto, `RESEND_API_KEY` y `CONTACT_TO_EMAIL` (solo servidor, nunca `NEXT_PUBLIC_`; con el remitente `onboarding@resend.dev`, `CONTACT_TO_EMAIL` debe ser el correo de la cuenta Resend). Usar siempre la publishable key; nunca `service_role` ni la `anon` legacy, y jamás en variables `NEXT_PUBLIC_`.
 
 Clientes (`@supabase/ssr`), ambos exportan `createClient` y lanzan un error claro si falta una variable (validación en `lib/supabase/env.ts`):
 
@@ -46,7 +50,7 @@ Clientes (`@supabase/ssr`), ambos exportan `createClient` y lanzan un error clar
 
 Esquema (migraciones `create_games_table` y `create_scores_table`, tipos generados en `lib/supabase/database.types.ts`; regenerar con el MCP tras cada migración):
 
-- `games` — catálogo sembrado en la migración; RLS solo `select` público. Los cambios de catálogo van en nuevas migraciones.
+- `games` — catálogo sembrado en la migración, con columna `active` (boolean; los inactivos no se muestran); RLS solo `select` público. Los cambios de catálogo van en nuevas migraciones.
 - `scores` — `game_id` (FK), `player_name` (1 a 10 caracteres), `score` (1 a 1.000.000); RLS con `select` e `insert` públicos y sin `update`/`delete`. Los puntajes son anónimos (sin `user_id`).
 - `game_stats` — vista `security_invoker` con `plays` (`COUNT`) y `best` (`MAX`) por juego.
 
@@ -56,6 +60,19 @@ Limitación asumida: cualquiera con la publishable key puede insertar puntajes f
 
 Pendiente (cada uno en su propio spec): Auth (incluido `proxy` de refresco de sesión, reemplazo de `av_user`, `user_id` en `scores` y "tu mejor marca"), anti-trampa y rate limit, Realtime y Edge Functions.
 
+## Specs
+
+El trabajo se hace por specs numerados en `specs/` (en español, identificadores en inglés): 01 MVP de pantallas, 02 home y about, 03 formulario de contacto (Resend), 04 setup de Supabase, 05 Asteroids, 06 leaderboard y tabla `games`, 07 Tetris, 08 Arkanoid, 09 Snake. Cabecera con `Status:` (`Borrador` → `Aprobado` tras revisión humana), `Depends on:` y `Date:`. Flujo: `/spec` (genera el spec) → revisión → `/spec-impl NN` (implementa). Los juegos nuevos con motor usan `/game-spec`.
+
+Referencias en `references/`: `templates/` (prototipo), `home-about/` (prototipo de home y about), `started-games/` (código fuente de Asteroids, Tetris y Arkanoid a portar) y `source-assets/` (assets originales, p. ej. `snake-assets/`).
+
 ## Skills
 
-Utiliza siempre /frontend-design para diseñar la interfaz de usuario.
+- Utiliza siempre /frontend-design para diseñar la interfaz de usuario.
+- `/game-spec <referencia | descripción>` (`.claude/skills/game-spec/`, solo invocación manual): genera `specs/NN-<id>-game.md` en borrador para portar o crear un juego con su leaderboard. Lee `/spec` (`~/.claude/skills/spec/`), consulta el catálogo real en Supabase, pregunta lo que falta y no escribe código. Incluye `template.md` y `checklist.md`.
+- `/spec` y `/spec-impl` vienen de `Klerith/fernando-skills` (instaladas globalmente).
+
+## Herramientas
+
+- MCP de Supabase (`.mcp.json`) habilitado en `.claude/settings.local.json`.
+- Playwright MCP para verificar la UI: guardar las capturas en `.playwright-screenshots/` (raíz del repo), no en `.playwright-mcp/`.
