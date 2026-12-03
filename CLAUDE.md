@@ -7,6 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run dev` — servidor de desarrollo en http://localhost:3000
 - `npm run build` / `npm start` — build de producción y servidor
 - `npm run lint` — ESLint (`eslint-config-next` core-web-vitals + typescript)
+- `npm run perf` — mide el frame time de los juegos con motor (SPEC 12): requiere un build de producción levantado (`npm run build && npm start`; `PERF_URL`, por defecto `http://localhost:3000`). Recorre juego × skin × perfil (`desktop` y `cpu4x` móvil con CPU ×4), 20 s por combinación, y añade una sección fechada a `references/perf-report.md`. Opciones: `--label`, `--games`, `--skins`, `--profiles`, `--duration`, `--warmup`, `--no-report`. Umbral: `desktop` p95 ≤ 20 ms y < 5 % de frames > 33 ms; `cpu4x` p95 ≤ 33 ms; `neon` fuera de umbral. Usa `playwright` (devDependency; el navegador se instala con `npx playwright install chromium`).
 - No hay framework de tests configurado.
 
 ## Next.js no estándar
@@ -66,7 +67,9 @@ Pendiente (cada uno en su propio spec): Auth (incluido `proxy` de refresco de se
 
 El trabajo se hace por specs numerados en `specs/` (en español, identificadores en inglés): 01 MVP de pantallas, 02 home y about, 03 formulario de contacto (Resend), 04 setup de Supabase, 05 Asteroids, 06 leaderboard y tabla `games`, 07 Tetris, 08 Arkanoid, 09 Snake. Cabecera con `Status:` (`Borrador` → `Aprobado` tras revisión humana), `Depends on:` y `Date:`. Flujo: `/spec` (genera el spec) → revisión → `/spec-impl NN` (implementa). Los juegos nuevos con motor usan `/game-spec` y se implementan con `/spec-impl-game`. Los specs del agente `game-jam` viven en `specs/game-jam/<id>/` (p. ej. `frogger/01-frogger-core.md`, ya implementado, y `ranaria/`); su rama es `spec-<id>-NN-slug`.
 
-Referencias en `references/`: `templates/` (prototipo), `home-about/` (prototipo de home y about), `started-games/` (código fuente de Asteroids, Tetris y Arkanoid a portar) `source-assets/` (assets originales, p. ej. `snake-assets/`) y `game-suggestions.md` (historial de sugerencias de juegos que mantiene `@game-planner`).
+Rendimiento (SPEC 12): el informe `references/perf-report.md` guarda el baseline y la medición final; el baseline cumplía el umbral, por lo que los motores no se optimizaron. Mientras hay un reproductor en pantalla (`body:has(.av-player)` en `app/globals.css`, solo CSS) el portal desactiva sus efectos costosos: sin `gridscroll`, sin `mix-blend-mode` (fondo y scanlines del CRT), sin `av-noise` y nav opaco sin `backdrop-filter`. Fuera de `/play` el portal no cambia; al añadir efectos globales nuevos, comprobar que `/play` los desactiva.
+
+Referencias en `references/`: `perf-report.md` (informe de `npm run perf`), `templates/` (prototipo), `home-about/` (prototipo de home y about), `started-games/` (código fuente de Asteroids, Tetris y Arkanoid a portar) `source-assets/` (assets originales, p. ej. `snake-assets/`) y `game-suggestions.md` (historial de sugerencias de juegos que mantiene `@game-planner`).
 
 ## Skills
 

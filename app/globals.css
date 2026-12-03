@@ -2121,3 +2121,26 @@ a { color: inherit; text-decoration: none; }
   .touch-controls { padding: 8px; gap: 2px; }
   .tc-actions { gap: 6px; }
 }
+
+/* ===== /play: sin efectos costosos del portal (SPEC 12) =====
+   Solo mientras hay un reproductor en pantalla (.av-player). Sin cambio perceptible:
+   - rejilla estática (sin gridscroll),
+   - scanlines con alfa normal en vez de mix-blend-mode (multiply con negro == alfa normal;
+     el overlay del fondo sobre #0a0a0f aportaba <1/255, se sustituye por un alfa mínimo),
+   - sin ruido SVG (feTurbulence a opacidad 0.35 × 0.08),
+   - nav opaco en vez de backdrop-filter. */
+body:has(.av-player) .av-bg::before { animation: none; }
+body:has(.av-player) .av-bg::after {
+  mix-blend-mode: normal;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.006) 0 1px,
+    transparent 1px 3px
+  );
+}
+body:has(.av-player) .av-noise { display: none; }
+body:has(.av-player) .av-nav {
+  background: #0a0a0f;
+  backdrop-filter: none;
+}
+body:has(.av-player) .crt-screen::after { mix-blend-mode: normal; }
