@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FeatureIcon } from "@/components/feature-icon";
+import { GuestOnly } from "@/components/guest-only";
 import { MiniCard } from "@/components/mini-card";
 import { PixelSilhouettes } from "@/components/pixel-silhouettes";
 import { RevealSection } from "@/components/reveal-section";
@@ -57,9 +58,11 @@ export default function Home() {
             <Link href="/library" className="btn xl pulse">
               ▶ EXPLORAR JUEGOS
             </Link>
-            <Link href="/login" className="btn xl magenta">
-              ✦ CREAR CUENTA
-            </Link>
+            <GuestOnly>
+              <Link href="/login" className="btn xl magenta">
+                ✦ CREAR CUENTA
+              </Link>
+            </GuestOnly>
           </div>
           <div className="hero-scroll" aria-hidden="true">
             <span>DESLIZA</span>
