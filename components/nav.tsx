@@ -53,7 +53,14 @@ export function Nav() {
           <span>CRÉDITOS · 03</span>
         </div>
         {user ? (
-          <button className="btn ghost auth-btn" onClick={signOut}>
+          <button
+            className="btn ghost auth-btn"
+            onClick={() => {
+              void signOut();
+            }}
+            title="Cerrar sesión"
+            aria-label={`${user.name}: cerrar sesión`}
+          >
             {user.name} ▾
           </button>
         ) : (
@@ -93,9 +100,21 @@ export function Nav() {
         <Link href="/about" className={cls("about")} onClick={close}>
           Acerca de
         </Link>
-        <Link href="/login" className={cls("login")} onClick={close}>
-          {user ? "Cuenta" : "Iniciar Sesión"}
-        </Link>
+        {user ? (
+          <button
+            type="button"
+            onClick={() => {
+              close();
+              void signOut();
+            }}
+          >
+            Cerrar Sesión · {user.name}
+          </button>
+        ) : (
+          <Link href="/login" className={cls("login")} onClick={close}>
+            Iniciar Sesión
+          </Link>
+        )}
         <div style={{ flex: 1 }}></div>
         <div
           className="pixel"
