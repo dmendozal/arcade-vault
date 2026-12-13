@@ -7,6 +7,26 @@ export function normalizePlayerName(raw: string): string {
   return raw.trim().toUpperCase().slice(0, PLAYER_NAME_MAX);
 }
 
+export type PlayerNameError = "empty" | "too_long" | "invalid_chars";
+
+export const PLAYER_NAME_ERRORS: Record<PlayerNameError, string> = {
+  empty: "Escribe un nombre de jugador.",
+  too_long: `Máximo ${PLAYER_NAME_MAX} caracteres.`,
+  invalid_chars: "Solo letras, números, _ y -.",
+};
+
+// Validates a player name typed by the user (client and server share it). Unlike
+// normalizePlayerName, an over-long name is rejected instead of silently cut.
+export function validatePlayerName(
+  raw: string,
+): { ok: true; name: string } | { ok: false; error: PlayerNameError } {
+  const trimmed = raw.trim();
+  if (!trimmed) return { ok: false, error: "empty" };
+  if ([...trimmed].length > PLAYER_NAME_MAX) return { ok: false, error: "too_long" };
+  if (!/^[\p{L}\p{N}_-]+$/u.test(trimmed)) return { ok: false, error: "invalid_chars" };
+  return { ok: true, name: normalizePlayerName(trimmed) };
+}
+
 // Only same-origin relative paths are allowed ("/…"); anything else falls back to "/".
 export function safeNextPath(next: string | null): string {
   if (!next || !next.startsWith("/")) return "/";

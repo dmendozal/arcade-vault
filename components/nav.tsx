@@ -3,9 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AccountMenu } from "@/components/account-menu";
+import { Avatar } from "@/components/avatar";
 import { useSession } from "@/components/session-provider";
+import { useSignOut } from "@/components/use-sign-out";
 
-type Section = "home" | "library" | "hall-of-fame" | "about" | "login";
+type Section = "home" | "library" | "hall-of-fame" | "about" | "login" | "account";
 
 function sectionOf(pathname: string): Section | null {
   if (pathname === "/") return "home";
@@ -13,13 +16,15 @@ function sectionOf(pathname: string): Section | null {
   if (pathname.startsWith("/hall-of-fame")) return "hall-of-fame";
   if (pathname.startsWith("/about")) return "about";
   if (pathname.startsWith("/login")) return "login";
+  if (pathname.startsWith("/account")) return "account";
   return null;
 }
 
 export function Nav() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const { user, signOut } = useSession();
+  const { user } = useSession();
+  const { run: signOut, pending, error } = useSignOut();
   const active = sectionOf(pathname);
   const cls = (s: Section) => (active === s ? "active" : undefined);
   const close = () => setOpen(false);
@@ -53,16 +58,7 @@ export function Nav() {
           <span>CRÉDITOS · 03</span>
         </div>
         {user ? (
-          <button
-            className="btn ghost auth-btn"
-            onClick={() => {
-              void signOut();
-            }}
-            title="Cerrar sesión"
-            aria-label={`${user.name}: cerrar sesión`}
-          >
-            {user.name} ▾
-          </button>
+          <AccountMenu />
         ) : (
           <Link href="/login" className="btn auth-btn">
             Iniciar Sesión
@@ -101,15 +97,31 @@ export function Nav() {
           Acerca de
         </Link>
         {user ? (
-          <button
-            type="button"
-            onClick={() => {
-              close();
-              void signOut();
-            }}
-          >
-            Cerrar Sesión · {user.name}
-          </button>
+          <>
+            <Link
+              href="/account"
+              className={"panel-profile" + (active === "account" ? " active" : "")}
+              onClick={close}
+            >
+              <Avatar id={user.avatar} size={28} />
+              <span>Mi perfil · {user.name}</span>
+            </Link>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={async () => {
+                const { ok } = await signOut();
+                if (ok) close();
+              }}
+            >
+              {pending ? "Cerrando…" : "Cerrar sesión"}
+            </button>
+            {error && (
+              <p role="alert" className="account-menu-error">
+                {error}
+              </p>
+            )}
+          </>
         ) : (
           <Link href="/login" className={cls("login")} onClick={close}>
             Iniciar Sesión

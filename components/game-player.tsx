@@ -5,7 +5,8 @@ import Link from "next/link";
 import type { Game } from "@/lib/games";
 import { useSession } from "@/components/session-provider";
 import { TouchControls } from "@/components/touch-controls";
-import { submitScore } from "@/app/games/[id]/play/actions";
+import { getMyBestScore, submitScore } from "@/app/games/[id]/play/actions";
+import { Avatar } from "@/components/avatar";
 import {
   GAME_REGISTRY,
   type GameCanvasHandle,
@@ -37,8 +38,10 @@ export function GamePlayer({ game }: { game: Game }) {
   const [engineLevel, setEngineLevel] = useState(1);
   const [paused, setPaused] = useState(false);
   const [over, setOver] = useState(false);
-  // null = el jugador no ha editado el nombre; se usa el de la sesión o INVITADO.
+  // Solo invitados: null = sin editar (INVITADO). Con sesión el nombre es el del perfil.
   const [nameEdit, setNameEdit] = useState<string | null>(null);
+  // Mejor marca del usuario en este juego: undefined = cargando, null = sin partidas guardadas.
+  const [best, setBest] = useState<number | null | undefined>(undefined);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -58,7 +61,7 @@ export function GamePlayer({ game }: { game: Game }) {
     saveSkin(game.id, next);
   };
 
-  const name = nameEdit ?? user?.name ?? "INVITADO";
+  const name = user ? user.name : (nameEdit ?? "INVITADO");
   const level = registered
     ? engineLevel
     : 1 + Math.floor(score / POINTS_PER_LEVEL);
@@ -73,7 +76,21 @@ export function GamePlayer({ game }: { game: Game }) {
     return () => clearInterval(t);
   }, [registered, over, paused]);
 
+  // "TU MEJOR MARCA": se consulta al abrir el modal de fin de partida (solo con sesión).
+  const signedIn = !!user;
+  useEffect(() => {
+    if (!over || !signedIn) return;
+    let active = true;
+    getMyBestScore(game.id).then(({ best: b }) => {
+      if (active) setBest(b);
+    });
+    return () => {
+      active = false;
+    };
+  }, [over, signedIn, game.id]);
+
   const restart = () => {
+    setBest(undefined);
     if (registered) {
       // El motor reinicia y notifica puntaje, vidas y nivel por sus callbacks.
       canvasRef.current?.restart();
@@ -254,17 +271,38 @@ export function GamePlayer({ game }: { game: Game }) {
             <h2>FIN DEL JUEGO</h2>
             <div className="final-label">PUNTUACIÓN FINAL</div>
             <div className="final">{score.toLocaleString("es-ES")}</div>
+            {user && (
+              <div className="final-best">
+                <span className="final-label">TU MEJOR MARCA</span>
+                <span className="v">
+                  {best === undefined
+                    ? "…"
+                    : (() => {
+                        // Una vez guardada, la partida actual también cuenta.
+                        const shown = saved ? Math.max(best ?? 0, score) : best;
+                        return shown === null ? "—" : shown.toLocaleString("es-ES");
+                      })()}
+                </span>
+              </div>
+            )}
             {!saved ? (
               <div className="input-row">
-                <input
-                  value={name}
-                  onChange={(e) =>
-                    setNameEdit(e.target.value.toUpperCase().slice(0, 10))
-                  }
-                  placeholder="TUS INICIALES"
-                  maxLength={10}
-                  disabled={saving}
-                />
+                {user ? (
+                  <div className="player-name" aria-label={`Jugador: ${user.name}`}>
+                    <Avatar id={user.avatar} size={28} />
+                    <span>{user.name}</span>
+                  </div>
+                ) : (
+                  <input
+                    value={name}
+                    onChange={(e) =>
+                      setNameEdit(e.target.value.toUpperCase().slice(0, 10))
+                    }
+                    placeholder="TUS INICIALES"
+                    maxLength={10}
+                    disabled={saving}
+                  />
+                )}
                 <button
                   className="btn yellow"
                   onClick={handleSave}
