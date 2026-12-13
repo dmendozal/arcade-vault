@@ -3,6 +3,40 @@
 export const PLAYER_NAME_MAX = 10;
 export const PASSWORD_MIN = 8;
 
+export type PasswordRequirement = "length" | "lowercase" | "uppercase" | "digit" | "symbol";
+
+// One regex per requirement so the UI can list exactly what is missing.
+// Symbols: the ASCII set Supabase Auth accepts, so client and server agree.
+export const PASSWORD_RULES: Record<PasswordRequirement, RegExp> = {
+  length: new RegExp(`^.{${PASSWORD_MIN},}$`, "u"),
+  lowercase: /[a-z]/,
+  uppercase: /[A-Z]/,
+  digit: /[0-9]/,
+  symbol: /[!@#$%^&*()_+\-=[\]{};'\\:"|<>?,./`~]/,
+};
+
+export const PASSWORD_REQUIREMENT_LABELS: Record<PasswordRequirement, string> = {
+  length: `${PASSWORD_MIN} caracteres`,
+  lowercase: "una minúscula",
+  uppercase: "una mayúscula",
+  digit: "un número",
+  symbol: "un símbolo",
+};
+
+export const PASSWORD_HINT = `Mínimo ${PASSWORD_MIN} caracteres con mayúscula, minúscula, número y símbolo.`;
+
+// Returns the unmet requirements (empty array = valid).
+export function validatePassword(password: string): PasswordRequirement[] {
+  return (Object.keys(PASSWORD_RULES) as PasswordRequirement[]).filter(
+    (requirement) => !PASSWORD_RULES[requirement].test(password),
+  );
+}
+
+// "Falta: una mayúscula, un símbolo." for the field error.
+export function formatPasswordError(missing: PasswordRequirement[]): string {
+  return `Falta: ${missing.map((m) => PASSWORD_REQUIREMENT_LABELS[m]).join(", ")}.`;
+}
+
 export function normalizePlayerName(raw: string): string {
   return raw.trim().toUpperCase().slice(0, PLAYER_NAME_MAX);
 }

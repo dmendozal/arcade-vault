@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthHeader } from "@/components/auth-header";
 import { createClient } from "@/lib/supabase/client";
-import { PASSWORD_MIN } from "@/lib/auth";
+import { PASSWORD_HINT, formatPasswordError, validatePassword } from "@/lib/auth";
 
 type FieldErrors = Partial<Record<"password" | "confirm", string>>;
 
@@ -47,8 +47,8 @@ export function ResetPasswordForm() {
     if (pending) return;
 
     const errors: FieldErrors = {};
-    if (password.length < PASSWORD_MIN)
-      errors.password = `Mínimo ${PASSWORD_MIN} caracteres.`;
+    const missing = validatePassword(password);
+    if (missing.length > 0) errors.password = formatPasswordError(missing);
     if (confirm !== password) errors.confirm = "Las contraseñas no coinciden.";
     setFieldErrors(errors);
     setFormError(null);
@@ -62,7 +62,7 @@ export function ResetPasswordForm() {
       if (error.code === "same_password")
         setFieldErrors({ password: "Elige una contraseña distinta a la anterior." });
       else if (error.code === "weak_password")
-        setFieldErrors({ password: `Mínimo ${PASSWORD_MIN} caracteres.` });
+        setFieldErrors({ password: PASSWORD_HINT });
       else if (error.code === "session_not_found" || error.status === 401)
         router.replace("/forgot-password");
       else setFormError("No se pudo cambiar la contraseña. Inténtalo de nuevo.");
@@ -100,7 +100,7 @@ export function ResetPasswordForm() {
           <>
             <div className="auth-sent">
               <h3 className="neon-cyan">NUEVA CONTRASEÑA</h3>
-              <p>Elige una contraseña de al menos {PASSWORD_MIN} caracteres.</p>
+              <p>Elige una contraseña nueva para tu cuenta.</p>
             </div>
             <form onSubmit={submit} noValidate>
               <div className="field">
@@ -113,8 +113,15 @@ export function ResetPasswordForm() {
                   placeholder="••••••••"
                   autoComplete="new-password"
                   aria-invalid={!!fieldErrors.password}
-                  aria-describedby={fieldErrors.password ? "av-new-pass-err" : undefined}
+                  aria-describedby={
+                    fieldErrors.password
+                      ? "av-new-pass-hint av-new-pass-err"
+                      : "av-new-pass-hint"
+                  }
                 />
+                <span id="av-new-pass-hint" className="field-hint">
+                  {PASSWORD_HINT}
+                </span>
                 {fieldErrors.password && (
                   <span id="av-new-pass-err" className="field-error">
                     {fieldErrors.password}

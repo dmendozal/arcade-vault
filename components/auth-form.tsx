@@ -7,9 +7,11 @@ import { AuthHeader } from "@/components/auth-header";
 import { useSession } from "@/components/session-provider";
 import { createClient } from "@/lib/supabase/client";
 import {
-  PASSWORD_MIN,
+  PASSWORD_HINT,
   PLAYER_NAME_MAX,
+  formatPasswordError,
   normalizePlayerName,
+  validatePassword,
 } from "@/lib/auth";
 
 type Tab = "in" | "up";
@@ -80,8 +82,8 @@ export function AuthForm() {
       if (!cleanName) errors.name = "El nombre de jugador es obligatorio.";
       else if (cleanName.length > PLAYER_NAME_MAX)
         errors.name = `Máximo ${PLAYER_NAME_MAX} caracteres.`;
-      if (password.length < PASSWORD_MIN)
-        errors.password = `Mínimo ${PASSWORD_MIN} caracteres.`;
+      const missing = validatePassword(password);
+      if (missing.length > 0) errors.password = formatPasswordError(missing);
     }
     setFieldErrors(errors);
     setFormError(null);
@@ -119,7 +121,7 @@ export function AuthForm() {
     setPending(false);
     if (error) {
       if (error.code === "weak_password")
-        setFieldErrors({ password: `Mínimo ${PASSWORD_MIN} caracteres.` });
+        setFieldErrors({ password: PASSWORD_HINT });
       else if (error.code === "over_email_send_rate_limit")
         setFormError("Demasiados intentos. Espera unos minutos.");
       else setFormError(GENERIC_ERROR);
@@ -284,8 +286,20 @@ export function AuthForm() {
               placeholder="••••••••"
               autoComplete={tab === "in" ? "current-password" : "new-password"}
               aria-invalid={!!fieldErrors.password}
-              aria-describedby={fieldErrors.password ? "av-pass-err" : undefined}
+              aria-describedby={
+                [
+                  tab === "up" ? "av-pass-hint" : null,
+                  fieldErrors.password ? "av-pass-err" : null,
+                ]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
             />
+            {tab === "up" && (
+              <span id="av-pass-hint" className="field-hint">
+                {PASSWORD_HINT}
+              </span>
+            )}
             {fieldErrors.password && (
               <span id="av-pass-err" className="field-error">
                 {fieldErrors.password}
