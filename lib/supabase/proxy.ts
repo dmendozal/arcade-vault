@@ -3,6 +3,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv } from "./env";
 import type { Database } from "./database.types";
 
+// Routes that require a session. This is an optimistic check only (claims, no
+// database): the page itself still verifies the user.
+const PROTECTED_PATHS = ["/account"];
+
 // Refreshes the Supabase Auth session on every request that reaches proxy.ts.
 // Server Components can't write cookies, so the refreshed token is stored on
 // both the request (for Server Components) and the response (for the browser).
@@ -33,8 +37,15 @@ export async function updateSession(request: NextRequest) {
 
   // Signed-in users have nothing to do on /login: redirect before rendering
   // (no flash of the form). Carry over any refreshed auth cookies.
-  if (data?.claims && request.nextUrl.pathname === "/login") {
-    const redirect = NextResponse.redirect(new URL("/", request.url));
+  const { pathname } = request.nextUrl;
+  const redirectTo =
+    data?.claims && pathname === "/login"
+      ? "/"
+      : !data?.claims && PROTECTED_PATHS.includes(pathname)
+        ? "/login"
+        : null;
+  if (redirectTo) {
+    const redirect = NextResponse.redirect(new URL(redirectTo, request.url));
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
     return redirect;
   }
