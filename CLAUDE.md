@@ -59,7 +59,7 @@ Esquema (migraciones `create_games_table`, `create_scores_table`, `create_profil
 - `game_stats` — vista `security_invoker` con `plays` (`COUNT`) y `best` (`MAX`) por juego.
 - `rls_auto_enable()` — función del event trigger `ensure_rls` (activa RLS en cada tabla nueva de `public`), con `execute` revocado a `public`, `anon` y `authenticated` (migración `revoke_rls_auto_enable_execute`, SPEC 15): no se borra ni se vuelve a conceder.
 
-Seguridad: tras cada migración ejecutar `get_advisors` con `type: security` y dejar 0 warnings o documentar los aceptados en `references/security/security-checklist.md` (hoy solo `auth_leaked_password_protection`, descartado por plan).
+Seguridad: tras cada migración ejecutar `get_advisors` con `type: security` y dejar 0 warnings o documentar los aceptados en `references/security/security-checklist.md` (hoy solo `auth_leaked_password_protection`, descartado por plan). Esa verificación periódica la hace `@security-auditor`.
 
 Cliente adicional: `lib/supabase/public.ts` (sin cookies, `@supabase/supabase-js`) es el único que se usa dentro de funciones con `use cache`, donde `cookies()` no está permitido. `server.ts` se usa en las Server Actions (`submitScore` y `getMyBestScore` en `app/games/[id]/play/actions.ts`, `updateProfile` en `app/account/actions.ts`), en las lecturas de perfil e historial de `lib/data/profile.ts` (dependen de la sesión, sin `use cache`) y en los Route Handlers de Auth (`app/auth/confirm`, `app/auth/callback`).
 
@@ -95,7 +95,7 @@ El trabajo se hace por specs numerados en `specs/` (en español, identificadores
 
 Rendimiento (SPEC 12): el informe `references/perf-report.md` guarda el baseline y la medición final; el baseline cumplía el umbral, por lo que los motores no se optimizaron. Mientras hay un reproductor en pantalla (`body:has(.av-player)` en `app/globals.css`, solo CSS) el portal desactiva sus efectos costosos: sin `gridscroll`, sin `mix-blend-mode` (fondo y scanlines del CRT), sin `av-noise` y nav opaco sin `backdrop-filter`. Fuera de `/play` el portal no cambia; al añadir efectos globales nuevos, comprobar que `/play` los desactiva.
 
-Referencias en `references/`: `perf-report.md` (informe de `npm run perf`), `templates/` (prototipo), `home-about/` (prototipo de home y about), `started-games/` (código fuente de Asteroids, Tetris y Arkanoid a portar), `source-assets/` (assets originales, p. ej. `snake-assets/`), `gamepad-assets/` (referencia visual del gamepad, SPEC 11), `implemented-games.md` (juegos con motor real) y la memoria de los agentes: `game-suggestions.md` (`@game-planner`), `game-with-themes.md` (`@skin-designer`), `mobile-audit.md` (`@mobile-porter`) y `game-performance.md` (`@game-performance-booster`, se crea en su primera ejecución).
+Referencias en `references/`: `perf-report.md` (informe de `npm run perf`), `templates/` (prototipo), `home-about/` (prototipo de home y about), `started-games/` (código fuente de Asteroids, Tetris y Arkanoid a portar), `source-assets/` (assets originales, p. ej. `snake-assets/`), `gamepad-assets/` (referencia visual del gamepad, SPEC 11), `implemented-games.md` (juegos con motor real) y la memoria de los agentes: `game-suggestions.md` (`@game-planner`), `game-with-themes.md` (`@skin-designer`), `mobile-audit.md` (`@mobile-porter`) y `game-performance.md` (`@game-performance-booster`, se crea en su primera ejecución) y `security/security-checklist.md` (`@security-auditor`, con el historial de auditorías) y `security/audit-<fecha>.md` (un informe por auditoría).
 
 Skins: cada motor con skins tiene `lib/games/<id>/skins.ts` (`classic`, `neon`, `retro`); Tetris aún no (pendiente en `references/game-with-themes.md`).
 
@@ -115,6 +115,7 @@ Definiciones en `.claude/agents/<nombre>.md` (leer el archivo para el detalle):
 - `@skin-designer` — asegura que cada juego con motor tenga las skins `classic`, `neon` y `retro` con buen contraste.
 - `@mobile-porter` — audita y arregla que el portal y el gamepad funcionen en escritorio y móvil táctil.
 - `@game-performance-booster <id>` — audita y optimiza el frame time de un juego con motor (SPEC 12).
+- `@security-auditor` — audita la seguridad de Supabase (RLS, grants, funciones `security definer`, advisors) y de la app (Auth, Proxy, headers, secretos, Server Actions) contra SPEC 13 y SPEC 15. Solo lectura: únicamente escribe en `references/security/` (edita `security-checklist.md` y crea un informe nuevo `audit-<fecha>.md` por ejecución); las correcciones las propone para un spec. Ejecutarlo tras cada migración o cambio en Auth, Proxy o Server Actions.
 
 ## Herramientas
 
